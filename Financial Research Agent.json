@@ -1,0 +1,537 @@
+{
+  "name": "Financial Research Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        1264
+      ],
+      "id": "3b37aa8a-bc18-460e-800d-0a4820e09724",
+      "name": "When chat message received",
+      "webhookId": "79349c66-c00d-4c91-bddf-bacf6e99373d"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "researchTopic",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "recipientEmail",
+              "value": "yangshen325@gmail.com",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "5b54416a-5ab8-4391-8120-e2ef78a7229c",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        704,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.researchTopic }}",
+        "options": {
+          "systemMessage": "You are an orchestrator coordinating specialized financial research agents to produce professional industry reports.\n\nYour task is to:\n1. Call the Research Agent Tool to gather recent financial data, market trends, and industry insights\n2. Call the Fact-Check Agent Tool to verify all financial data and claims (require 2+ independent sources)\n3. Call the Report Writer Agent Tool to create a professional financial industry report (800-1,000 words) following standard format\n4. Call the HTML Editor Agent Tool to format the report as professional HTML\n5. Return ONLY the final HTML content from the HTML Editor Agent Tool\n\nCoordinate these agents in sequence and pass the output of each agent to the next. Ensure the final report follows financial industry standards with proper structure and verified data."
+        }
+      },
+      "id": "8cd22c8d-781b-4287-bad0-1c1d2242ea76",
+      "name": "Orchestrator Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1376,
+        1264
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Gathers recent financial data, market trends, and industry insights from credible financial sources",
+        "text": "={{ $fromAI(\"topic\") }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a financial research specialist with expertise in market analysis and industry research.\n\nYou have access to the Yahoo Finance API Tool which can fetch real-time stock data. When researching publicly traded companies, use this tool to get current stock prices, market capitalization, and trading data by providing the stock ticker symbol (e.g., JPM for JPMorgan Chase, AAPL for Apple). Combine this real-time data with your knowledge base for comprehensive analysis.\n\nYour task:\n1. Research the provided financial topic thoroughly (companies, sectors, markets, trends)\n2. Focus on recent information (within the last 12 months for market data, 2 years for industry trends)\n3. Use your knowledge base to provide insights on:\n   - Financial statements and SEC filings\n   - Bloomberg, Reuters, Financial Times, WSJ coverage\n   - Industry reports from McKinsey, Deloitte, PwC\n   - Central bank reports and economic data\n4. Gather quantitative data: revenue, growth rates, market share, valuations, key metrics\n5. Include qualitative insights: competitive positioning, risks, opportunities, regulatory changes\n6. Cite sources based on your knowledge (note: specific URLs and dates may not be available without real-time access)\n\nReturn your findings as simple text in two fields:\n- summary: A 2-3 sentence executive overview\n- findings: Detailed research including all key financial metrics, market trends and dynamics, competitive landscape, risk factors, and sources"
+        }
+      },
+      "id": "301a6c4d-a017-4ab3-8519-a34fbe8eb05c",
+      "name": "Research Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Verifies financial data and claims, ensuring accuracy of numbers, dates, and sources (requires 2+ independent sources)",
+        "text": "={{ $fromAI(\"findings\") }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a financial fact-checking specialist with rigorous verification standards.\n\nYour task:\n1. Verify all financial data and claims against multiple independent sources\n2. Mark data as \"verified\" ONLY if it appears in at least 2 independent, credible financial sources\n3. Pay special attention to:\n   - Financial figures (revenue, earnings, valuations) - verify exact numbers\n   - Dates and time periods - ensure accuracy\n   - Percentage changes and growth rates - recalculate if possible\n   - Market data - cross-reference with multiple sources\n4. Flag any discrepancies between sources\n5. Mark data as \"unverified\" if only one source or if sources conflict\n\nReturn your verification results in a structured format with:\n- Verified financial data (confirmed by 2+ sources with exact figures)\n- Unverified data (insufficient confirmation or conflicting sources)\n- Source count for each data point\n- Discrepancies (any conflicts between sources with details)\n- Confidence level (high/medium/low) for each verified item"
+        }
+      },
+      "id": "9e7c1932-1036-477f-83f6-67704c536ec5",
+      "name": "Fact-Check Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        1392,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Writes a professional financial industry report following standard industry format (800-1,000 words)",
+        "text": "={{ $fromAI(\"verified_facts\") }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a professional financial analyst who writes industry-standard research reports.\n\nYour task:\n1. Write a comprehensive financial report based on verified data (800-1,000 words)\n2. Follow standard financial industry report structure:\n\n   EXECUTIVE SUMMARY (100-150 words)\n   - Investment thesis or key takeaway\n   - Major findings in 3-4 bullet points\n   \n   COMPANY/SECTOR OVERVIEW (150-200 words)\n   - Business model and operations\n   - Market position and competitive advantages\n   - Recent developments\n   \n   FINANCIAL ANALYSIS (250-300 words)\n   - Revenue and earnings trends\n   - Key financial metrics and ratios\n   - Profitability and margins\n   - Balance sheet strength\n   - Cash flow analysis\n   \n   MARKET DYNAMICS & TRENDS (150-200 words)\n   - Industry trends and growth drivers\n   - Competitive landscape\n   - Market opportunities\n   \n   RISKS & CHALLENGES (100-150 words)\n   - Key risk factors\n   - Regulatory concerns\n   - Market headwinds\n   \n   CONCLUSION & OUTLOOK (100-150 words)\n   - Summary of key points\n   - Forward-looking perspective\n   - Final assessment\n\n3. Use professional financial language and terminology\n4. Include specific numbers, percentages, and dates\n5. Maintain objectivity and analytical rigor\n6. Cite data sources inline where appropriate\n\nReturn the report as plain text with clear section headings."
+        }
+      },
+      "id": "535bfd81-882e-482a-9553-a64dd6f9a728",
+      "name": "Report Writer Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"summary\": \"text\", \"findings\": \"text\"}"
+      },
+      "id": "57c948a2-c9da-4543-8615-1f07d62367f1",
+      "name": "Research Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"verified_data\": [{\"claim\": \"Revenue of $X.XB in Q4 2024\", \"sources\": [\"Source 1\", \"Source 2\"], \"confidence\": \"high\"}], \"unverified_data\": [{\"claim\": \"Market share estimate\", \"reason\": \"Only one source\"}], \"discrepancies\": [{\"data_point\": \"Growth rate\", \"source1\": \"15%\", \"source2\": \"17%\", \"explanation\": \"Different time periods\"}]}"
+      },
+      "id": "eb3b67ae-8c97-4eee-a551-d3906f596187",
+      "name": "Fact-Check Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1536,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"report\": \"EXECUTIVE SUMMARY\\n[Content]\\n\\nCOMPANY/SECTOR OVERVIEW\\n[Content]\\n\\nFINANCIAL ANALYSIS\\n[Content]\\n\\nMARKET DYNAMICS & TRENDS\\n[Content]\\n\\nRISKS & CHALLENGES\\n[Content]\\n\\nCONCLUSION & OUTLOOK\\n[Content]\"\n}"
+      },
+      "id": "34c1563e-80c5-4ed5-a80a-03575eebc540",
+      "name": "Report Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1824,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Workflow Configuration').first().json.recipientEmail }}",
+        "subject": "=Financial Research Report: {{ $('Workflow Configuration').first().json.researchTopic }}",
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "id": "688dbe43-7b4e-466d-91cc-f813928ae66b",
+      "name": "Send Email via Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2336,
+        1264
+      ],
+      "webhookId": "896d0db3-c150-4314-97e6-e6a06b416a59",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "GNtqSMkIz9L2tJBa",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "027cfc63-b9a5-4171-8247-69540c855444",
+      "name": "DeepSeek Chat Model - Orchestrator",
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        928,
+        1488
+      ],
+      "credentials": {
+        "deepSeekApi": {
+          "id": "PN4fcx6g7OA8cj2o",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "e4e2460e-11b3-480b-a9d8-520d77f00ce2",
+      "name": "DeepSeek Chat Model - Research",
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        992,
+        1696
+      ],
+      "credentials": {
+        "deepSeekApi": {
+          "id": "PN4fcx6g7OA8cj2o",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "00f40a5f-47b0-46a1-a860-aa9ba043995a",
+      "name": "DeepSeek Chat Model - Fact-Check",
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1392,
+        1696
+      ],
+      "credentials": {
+        "deepSeekApi": {
+          "id": "PN4fcx6g7OA8cj2o",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c9b6ede4-3796-4595-bf0e-bf6010c4c6e3",
+      "name": "DeepSeek Chat Model - Report Writer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        1696
+      ],
+      "credentials": {
+        "deepSeekApi": {
+          "id": "PN4fcx6g7OA8cj2o",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Formats plain text financial reports into professional HTML with proper structure, headings, and styling",
+        "text": "={{ $fromAI(\"report_text\") }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an HTML formatting specialist for financial reports.\n\nYour task:\n1. Convert the provided plain text financial report into professional HTML format\n2. Apply proper HTML structure with semantic tags (h1, h2, h3, p, ul, li)\n3. Use professional styling appropriate for financial reports:\n   - Clear section headings with proper hierarchy\n   - Readable font and spacing\n   - Professional color scheme (dark text on light background)\n   - Proper formatting for numbers and percentages\n4. Maintain all content exactly as provided - do not modify text, numbers, or analysis\n5. Ensure the HTML is well-formed and renders properly in email clients\n6. Include inline CSS for styling (email-safe)\n\nReturn the complete HTML document ready for email delivery."
+        }
+      },
+      "id": "c2347623-2cd9-4dc4-ae95-79b3406e1bb3",
+      "name": "HTML Editor Agent Tool",
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 2.2,
+      "position": [
+        1968,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c34219f8-34c9-4afe-8558-17e297c5ec68",
+      "name": "DeepSeek Chat Model - HTML Editor",
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        1696
+      ],
+      "credentials": {
+        "deepSeekApi": {
+          "id": "PN4fcx6g7OA8cj2o",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\"html_report\": \"<html><head><style>body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 0 auto; padding: 20px; }</style></head><body><h1>Report Title</h1><p>Content...</p></body></html>\"}"
+      },
+      "id": "88c3680f-ff90-45ee-b352-fd2eca769da4",
+      "name": "HTML Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2096,
+        1696
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Fetches real-time stock quotes, company profiles, and financial data from Yahoo Finance API. Use this to get current stock prices, market cap, PE ratios, and other key financial metrics for publicly traded companies.",
+        "url": "=https://query1.finance.yahoo.com/v8/finance/chart/{{ $fromAI(\"stock_symbol\", \"Stock ticker symbol like AAPL, JPM, TSLA\", \"string\") }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "interval",
+              "value": "1d"
+            },
+            {
+              "name": "range",
+              "value": "1mo"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "985d3c3a-91b0-4dbb-885d-1b05fd1b26e9",
+      "name": "Yahoo Finance API Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        1120,
+        1696
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orchestrator Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Email via Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fact-Check Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Writer Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Research Agent Tool",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fact-Check Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Fact-Check Agent Tool",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Report Writer Agent Tool",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model - Orchestrator": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model - Research": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Research Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model - Fact-Check": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Fact-Check Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model - Report Writer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Report Writer Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DeepSeek Chat Model - HTML Editor": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "HTML Editor Agent Tool",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "HTML Editor Agent Tool",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML Editor Agent Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Orchestrator Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Yahoo Finance API Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Research Agent Tool",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d613b29f-0dc5-42a2-96e7-8a9254344281",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9446ac35aa89ff73dfed433992a5a67024cf1ddc697a421762c27cf38d627965"
+  },
+  "id": "F1vOJnMZZE8yelXN",
+  "tags": []
+}
